@@ -1,0 +1,23 @@
+{
+  "name": "pi-context-mode-lean",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Index shell output before slicing it. Keep anchors and errors intact.",
+  "repository": "github:QUNIXNG/pi-context-mode-lean",
+  "keywords": [
+    "pi-package"
+  ],
+  "pi": {
+    "extensions": [
+      "./index.ts"
+    ]
+  },
+  "scripts": {
+    "check": "node check.mjs"
+  },
+  "dependencies": {
+    "context-mode": "2.2.21",
+    "bash-slice": "https://codeload.github.com/QUNIXNG/bash-slice/tar.gz/0e34755f062571ca1ff2852622c15b3f2db2c7d5"
+  }
+}
