@@ -42,13 +42,15 @@ export default function contextLean(pi: ExtensionAPI) {
   type ResultHook = (event: any, ctx: any) => any;
   let fallback: ResultHook | undefined;
   slice({ ...pi, on(event, handler) {
-    if (event === 'tool_result') fallback = handler;
-    else pi.on(event, handler);
+    if (event !== 'tool_result') return pi.on(event, handler);
+    const hook: ResultHook = (e, ctx) => handler(e, ctx);
+    fallback = hook;
+    return () => { if (fallback === hook) fallback = undefined; };
   }});
   const anchored = new Set(['read','grep','replace','replace_match','insert','copy','move','undo_last_change']);
   upstream({ ...pi, on(event, handler: ResultHook) {
     if (event !== 'tool_result') return pi.on(event, handler);
-    pi.on('tool_result', async (e, ctx) => {
+    return pi.on('tool_result', async (e, ctx) => {
       if (e.isError || anchored.has(e.toolName) || e.content.some(b => b.type !== 'text')) return;
       const shell = e.toolName === 'bash' || e.toolName === 'powershell';
       if (!shell) return handler(e, ctx);

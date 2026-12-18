@@ -18,6 +18,6 @@
   },
   "dependencies": {
     "context-mode": "2.2.21",
-    "bash-slice": "https://codeload.github.com/QUNIXNG/bash-slice/tar.gz/0e34755f062571ca1ff2852622c15b3f2db2c7d5"
+    "bash-slice": "https://codeload.github.com/QUNIXNG/bash-slice/tar.gz/21e3d4959f197dfec5c517bcf724d22f9102a1d8"
   }
 }
