@@ -2,9 +2,42 @@
 import upstream from './node_modules/context-mode/pi/index.js';
 import slice from './node_modules/bash-slice/bash-slice.ts';
 import { viaCode } from './common.ts';
-import type { ExtensionAPI } from '@earendil-works/pi-coding-agent';
+import { createBashToolDefinition, createPowerShellToolDefinition, SettingsManager, type ExtensionAPI } from '@earendil-works/pi-coding-agent';
+
+const defaultSeconds = 300;
+
+function prepareShell(input: unknown) {
+  if (!input || typeof input !== 'object' || Array.isArray(input)) throw new Error('Expected shell arguments.');
+  const args = { ...input } as Record<string, unknown>;
+  if (Object.hasOwn(args, 'cmd')) {
+    if (Object.hasOwn(args, 'command') && args.command !== args.cmd) {
+      throw new Error('Conflicting command and cmd. Supply only command.');
+    }
+    args.command = args.cmd;
+    delete args.cmd;
+  }
+  if (args.timeout === undefined) args.timeout = defaultSeconds;
+  // 类型转换和非法值检查仍由 Pi 的原生 schema 与执行器负责。
+  return args as { command: string; timeout?: number };
+}
 
 export default function contextLean(pi: ExtensionAPI) {
+  // 绑定后才有合并后的设置。只包装内置实现，保留原有启用状态和权限检查。
+  pi.on('session_start', (_event, ctx) => {
+    const settings = SettingsManager.inMemory(pi.getSettings());
+    for (const { name, sourceInfo } of pi.getAllTools()) {
+      if (sourceInfo.source !== 'builtin' || (name !== 'bash' && name !== 'powershell')) continue;
+      const tool = name === 'bash' ? createBashToolDefinition(ctx.cwd, {
+        shellPath: settings.getShellPath(), commandPrefix: settings.getShellCommandPrefix(),
+      }) : createPowerShellToolDefinition(ctx.cwd);
+      const { properties } = tool.parameters;
+      pi.registerTool({ ...tool, defaultActive: false, prepareArguments: prepareShell,
+        parameters: { ...tool.parameters, properties: { ...properties,
+          timeout: { ...properties.timeout, description: `Timeout in seconds (default ${defaultSeconds})` },
+        } },
+      });
+    }
+  });
   // 统一接管顺序：先交给索引，未替换时才切片。保留 /slice 及原版自检。
   type ResultHook = (event: any, ctx: any) => any;
   let fallback: ResultHook | undefined;
